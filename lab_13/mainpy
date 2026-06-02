@@ -1,0 +1,99 @@
+import cv2
+
+# ==========================
+# Hàm nhận dạng hình dạng
+# ==========================
+def detect_shape(contour):
+    peri = cv2.arcLength(contour, True)
+    approx = cv2.approxPolyDP(contour, 0.04 * peri, True)
+
+    vertices = len(approx)
+
+    if vertices == 3:
+        return "Tam Giac"
+
+    elif vertices == 4:
+        x, y, w, h = cv2.boundingRect(approx)
+        ratio = w / float(h)
+
+        if 0.95 <= ratio <= 1.05:
+            return "Hinh Vuong"
+        else:
+            return "Hinh Chu Nhat"
+
+    else:
+        return "Hinh Tron"
+
+
+# ==========================
+# Danh sách ảnh
+# ==========================
+image_files = [
+    "anh(1).jpg",
+    "anh(2).jpg",
+    "anh(4).jpg",
+    "anh(5).jpg",
+    "anh(6).jpg"
+]
+
+# ==========================
+# Xử lý từng ảnh
+# ==========================
+for filename in image_files:
+
+    img = cv2.imread(filename)
+
+    if img is None:
+        print(f"Khong doc duoc {filename}")
+        continue
+
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+
+    blur = cv2.GaussianBlur(gray, (5, 5), 0)
+
+    edges = cv2.Canny(blur, 50, 150)
+
+    contours, _ = cv2.findContours(
+        edges,
+        cv2.RETR_EXTERNAL,
+        cv2.CHAIN_APPROX_SIMPLE
+    )
+
+    for cnt in contours:
+
+        area = cv2.contourArea(cnt)
+
+        if area < 1000:
+            continue
+
+        shape = detect_shape(cnt)
+
+        cv2.drawContours(
+            img,
+            [cnt],
+            -1,
+            (0, 255, 0),
+            2
+        )
+
+        M = cv2.moments(cnt)
+
+        if M["m00"] != 0:
+
+            cx = int(M["m10"] / M["m00"])
+            cy = int(M["m01"] / M["m00"])
+
+            cv2.putText(
+                img,
+                shape,
+                (cx - 40, cy),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.7,
+                (0, 0, 255),
+                2
+            )
+
+    cv2.imshow(filename, img)
+
+cv2.waitKey(0)
+cv2.destroyAllWindows()
